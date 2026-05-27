@@ -256,10 +256,9 @@ def run_check(args):
     # ----------------------------------------------------------------
     for s in external:
         safe_name = re.sub(r"[^a-zA-Z0-9_]", "_", s["name"]).strip("_")
-        avail_str = "OK" if s["avail"] else "N/A"
 
-        # Rear of Rack Temp — alerting (only if sensor is available)
         if s["avail"]:
+            # Rear of Rack Temp — alerting
             state = eval_threshold(s["temp_f"], args.warn_rear, args.crit_rear)
             overall_state = max(overall_state, state)
             state_label = {EXIT_OK: "OK", EXIT_WARNING: "HIGH", EXIT_CRITICAL: "CRITICAL"}[state]
@@ -269,22 +268,40 @@ def run_check(args):
                     f"Rear of Rack Temp {s['temp_f']}°F [{state_label}] "
                     f"(warn>{args.warn_rear} crit>{args.crit_rear})"
                 )
+
+            status_parts.append(
+                f"Rear Temp: {s['temp_f']}°F / {s['temp_c']}°C [{state_label}]"
+            )
+            perfdata_parts.append(
+                f"'rear_temp_f__{safe_name}'={s['temp_f']};{args.warn_rear};{args.crit_rear};0;120"
+            )
+            perfdata_parts.append(
+                f"'rear_temp_c__{safe_name}'={s['temp_c']};;;;"
+            )
+
+            # Backup A/C Air Flow — informational only
+            status_parts.append(f"Backup A/C Airflow: {s['airflow']}")
+            perfdata_parts.append(f"'backup_ac_airflow__{safe_name}'={s['airflow']};;;;")
+
         else:
-            state_label = "N/A"
-
-        status_parts.append(
-            f"Rear Temp: {s['temp_f']}°F / {s['temp_c']}°C [{state_label}]"
-        )
-        perfdata_parts.append(
-            f"'rear_temp_f__{safe_name}'={s['temp_f']};{args.warn_rear};{args.crit_rear};0;120"
-        )
-        perfdata_parts.append(
-            f"'rear_temp_c__{safe_name}'={s['temp_c']};;;;"
-        )
-
-        # Backup A/C Air Flow — informational only
-        status_parts.append(f"Backup A/C Airflow: {s['airflow']} [{avail_str}]")
-        perfdata_parts.append(f"'backup_ac_airflow__{safe_name}'={s['airflow']};;;;")
+            # Sensor not connected — emit U (unknown) in perfdata, N/A in status
+            status_parts.append(
+                f"Rear Temp: N/A (sensor not connected)"
+            )
+            status_parts.append(
+                f"Backup A/C Airflow: N/A (sensor not connected)"
+            )
+            # 'U' is the standard Nagios/Icinga perfdata value for unavailable data.
+            # Icinga will show a gap in graphs instead of a misleading 0.
+            perfdata_parts.append(
+                f"'rear_temp_f__{safe_name}'=U;{args.warn_rear};{args.crit_rear};0;120"
+            )
+            perfdata_parts.append(
+                f"'rear_temp_c__{safe_name}'=U;;;;"
+            )
+            perfdata_parts.append(
+                f"'backup_ac_airflow__{safe_name}'=U;;;;"
+            )
 
     # ----------------------------------------------------------------
     # Output

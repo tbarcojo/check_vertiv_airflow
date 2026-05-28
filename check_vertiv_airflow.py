@@ -310,12 +310,12 @@ def run_check(args):
     detail   = " / ".join(status_parts)
 
     if overall_state == EXIT_CRITICAL:
-        msg = "CRITICAL - " + " / ".join(problems) + f" | {detail} | {perfdata}"
+        msg = "CRITICAL - " + " / ".join(problems) + f" / {detail} | {perfdata}"
         print(msg)
         sys.exit(EXIT_CRITICAL)
 
     if overall_state == EXIT_WARNING:
-        msg = "WARNING - " + " / ".join(problems) + f" | {detail} | {perfdata}"
+        msg = "WARNING - " + " / ".join(problems) + f" / {detail} | {perfdata}"
         print(msg)
         sys.exit(EXIT_WARNING)
 
